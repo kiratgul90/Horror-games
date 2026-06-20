@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room 0 — A Mystery</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1208;
+    --paper: #f2ead8;
+    --paper-dark: #e8ddc4;
+    --accent: #7a2d1a;
+    --accent-light: #b04030;
+    --muted: #6b5d46;
+    --border: rgba(26,18,8,0.18);
+  }
+
+  body {
+    background: #111009;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem 4rem;
+    font-family: 'Inter', sans-serif;
+  }
+
+  #game {
+    width: 100%;
+    max-width: 680px;
+    background: var(--paper);
+    border-radius: 2px;
+    box-shadow: 0 0 80px rgba(122,45,26,0.25), 0 0 0 1px rgba(26,18,8,0.4);
+    overflow: hidden;
+    position: relative;
+  }
+
+  #game::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 27px,
+      rgba(26,18,8,0.035) 28px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .scene-header {
+    background: var(--ink);
+    padding: 1.5rem 2rem 1.25rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .scene-label {
+    font-family: 'Special Elite', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent-light);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .scene-title {
+    font-family: 'Special Elite', monospace;
+    font-size: 22px;
+    color: var(--paper);
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+  }
+
+  .scene-body {
+    padding: 2rem 2rem 0.5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  #narrative {
+    font-family: 'Special Elite', monospace;
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--ink);
+    min-height: 140px;
+  }
+
+  #narrative p + p { margin-top: 1rem; }
+
+  .choices {
+    padding: 1.25rem 2rem 2rem;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .choices-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+    font-weight: 500;
+  }
+
+  .choice-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Special Elite', monospace;
+    font-size: 15px;
+    color: var(--ink);
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    line-height: 1.5;
+  }
+
+  .choice-btn::before {
+    content: '›';
+    color: var(--accent);
+    margin-right: 0.6rem;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .choice-btn:hover {
+    background: var(--paper-dark);
+    border-color: var(--accent);
+    transform: translateX(3px);
+  }
+
+  .choice-btn:active { transform: translateX(1px) scale(0.99); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .ending-banner {
+    font-family: 'Special Elite', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 1.5rem 2rem 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .restart-btn {
+    margin: 1.5rem 2rem 2rem;
+    display: inline-block;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 2px;
+    padding: 0.65rem 1.5rem;
+    font-family: 'Special Elite', monospace;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .restart-btn:hover { background: var(--accent); }
+
+  .breadcrumb {
+    padding: 0.6rem 2rem;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    position: relative;
+    z-index: 1;
+    min-height: 32px;
+  }
+
+  .fade-in {
+    animation: fadeIn 0.45s ease both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 520px) {
+    .scene-body, .choices { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .divider { margin-left: 1.25rem; margin-right: 1.25rem; }
+    .breadcrumb { padding-left: 1.25rem; }
+    .restart-btn { margin-left: 1.25rem; }
+    .ending-banner { padding-left: 1.25rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fade-in, .choice-btn { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div class="scene-header">
+    <div class="scene-label" id="scene-label">Room 0</div>
+    <div class="scene-title" id="scene-title">The Clockless Hall</div>
+  </div>
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <div class="divider"></div>
+  <div class="scene-body">
+    <div id="narrative"></div>
+  </div>
+  <div class="choices" id="choices-area"></div>
+</div>
+
+<script>
+const SCENES = {
+  start: {
+    label: "Room 0",
+    title: "You Wake",
+    text: `<p>The ceiling is wrong. Not broken — <em>wrong</em>. The tiles form a pattern that shifts when you look away, as though they rearrange themselves only in the corners of your vision.</p><p>You're lying on a wooden desk in what appears to be a school hallway. Lockers stretch in both directions into a darkness that shouldn't exist at — what time is it? There are no clocks anywhere. There are no windows.</p><p>Your name is something you remember. Everything else is fog.</p>`,
+    choices: [
+      { text: "Go left — toward the faint smell of chalk", next: "library" },
+      { text: "Go right — toward a sound like distant bells", next: "clock_tower" },
+      { text: "Stay still and listen harder", next: "listen" },
+    ]
+  },
+
+  listen: {
+    label: "The Hallway",
+    title: "Silence Is Loud Here",
+    text: `<p>You hold your breath. The school holds its breath back.</p><p>Then — beneath everything — you hear it. A voice. Reading aloud. The rhythm is patient, almost kind. It's coming from the left.</p><p>And beneath <em>that</em>: a faint mechanical groan. Something winding. Something counting. That's from the right.</p><p>On the desk where you woke, you notice something you missed: a folded note. Your name is written on it in red ink.</p>`,
+    choices: [
+      { text: "Open the note", next: "note" },
+      { text: "Follow the voice — go left", next: "library" },
+      { text: "Follow the grinding sound — go right", next: "clock_tower" },
+    ]
+  },
+
+  note: {
+    label: "The Desk",
+    title: "Dear You",
+    text: `<p>Inside, in the same careful red hand:</p><p><em>"Do not trust the librarian. Do not trust the clockmaker. Trust the thing that does not want anything from you."</em></p><p>Below that, an afterthought, the ink shakier:</p><p><em>"You've been here before. Three times. You never remember."</em></p><p>You fold the note and put it in your pocket. Your hands are steadier than you expect.</p>`,
+    choices: [
+      { text: "Go left toward the voice", next: "library" },
+      { text: "Go right toward the grinding", next: "clock_tower" },
+    ]
+  },
+
+  library: {
+    label: "East Wing",
+    title: "The Library That Reads Back",
+    text: `<p>The room is enormous and smells of old paper and something sweeter — like burnt sugar. Every shelf reaches the ceiling. Every book faces spine-inward, hiding its title.</p><p>At the center table sits a woman in a grey cardigan. She is reading aloud to herself, though the book in her hands is closed. She looks up when you enter.</p><p>"Ah," she says. "Same as always. Different, this time." She slides a single book across the table toward you. Its cover shows only a door.</p>`,
+    choices: [
+      { text: "Open the book", next: "library_book" },
+      { text: "Ask her what she means by 'same as always'", next: "library_ask" },
+      { text: "Back away and go right instead", next: "clock_tower" },
+    ]
+  },
+
+  library_book: {
+    label: "East Wing",
+    title: "The Door in the Book",
+    text: `<p>Inside the book: a single sentence per page, each one about you. Not a character — <em>you</em>. It knows your fears. It knows the feeling you get when music stops suddenly in a crowded room.</p><p>On the last page: a map of the school. There is a room not connected to any corridor. It is labeled <strong>Room 0</strong>, which is where you woke up. And there is another room, in the basement, labeled only with a question mark.</p><p>The librarian watches you read without speaking. Her expression is careful, deliberate. She is waiting for you to ask.</p>`,
+    choices: [
+      { text: "Ask her about the basement room", next: "librarian_basement" },
+      { text: "Leave without asking — go find it yourself", next: "basement_alone" },
+    ]
+  },
+
+  library_ask: {
+    label: "East Wing",
+    title: "Three Times",
+    text: `<p>"You always wake on the desk," she says, pleasantly. "Always fog, then curiosity. It's quite consistent." She turns a page in her closed book. "The first time you went right and the clockmaker kept you. The second time you found the door in the basement and left — but you came back. Didn't you?"</p><p>You didn't know that. You feel it now, though: a familiarity with the floor tiles. A muscle-memory of this fear.</p><p>"This time," she adds, "might be different. Or not. Would you like help?"</p>`,
+    choices: [
+      { text: "Accept her help", next: "librarian_basement" },
+      { text: "Decline — you don't trust her", next: "basement_alone" },
+    ]
+  },
+
+  librarian_basement: {
+    label: "Basement Stairs",
+    title: "With a Guide",
+    text: `<p>The librarian leads you to a door behind the reference desk, down stairs that go further than the building should allow. She doesn't use a light. She doesn't need one.</p><p>"The room at the bottom holds the reason you're here," she says. "But the reason has a shape. You may not like the shape."</p><p>At the bottom: a metal door, padlocked. Beside it, two keys hang on a hook. One is gold. One is black.</p>`,
+    choices: [
+      { text: "Take the gold key", next: "ending_truth" },
+      { text: "Take the black key", next: "ending_loop" },
+      { text: "Take both keys", next: "ending_escape" },
+    ]
+  },
+
+  basement_alone: {
+    label: "Basement Stairs",
+    title: "Alone in the Dark",
+    text: `<p>You find the stairs yourself — a maintenance door near the east exit, easy to miss. The descent is longer than makes sense. The air gets colder.</p><p>At the bottom, the same metal door, the same padlock. But no keys on a hook.</p><p>You search your pockets. Nothing — except the note. You unfold it again. In the margin, new writing you didn't see before, very small: <em>"The lock opens from the inside."</em></p>`,
+    choices: [
+      { text: "Push the door — it opens outward", next: "ending_escape" },
+      { text: "Knock, and wait", next: "ending_waiting" },
+    ]
+  },
+
+  clock_tower: {
+    label: "West Wing",
+    title: "The Clockmaker's Room",
+    text: `<p>The grinding grows louder. At the end of the right corridor, a workshop: walls covered in clocks of every kind, all stopped at different times, none of them the same. A thin man with ink-stained fingers looks up from his workbench.</p><p>"Good," he says. "You're here. I've been repairing your memory. It takes time. Sit down — I just need one more hour."</p><p>A chair sits ready beside the bench, as if it was waiting. There are straps on the armrests, unbuckled, casual-looking.</p>`,
+    choices: [
+      { text: "Sit in the chair", next: "clockmaker_sit" },
+      { text: "Refuse and step back", next: "clockmaker_refuse" },
+      { text: "Ask to see the memory he's repaired", next: "clockmaker_ask" },
+    ]
+  },
+
+  clockmaker_ask: {
+    label: "West Wing",
+    title: "What He's Keeping",
+    text: `<p>He pauses. This was not expected. He recovers smoothly — too smoothly.</p><p>"It's delicate. Best not to disturb the—"</p><p>"Show me."</p><p>A long silence. Then he opens a drawer. Inside: a glass jar. Inside the jar, something the colour of fog moves slowly, pressing against the glass.</p><p>"That's mine," you say. You know it the way you'd know your own handwriting.</p>`,
+    choices: [
+      { text: "Take the jar", next: "clockmaker_take" },
+      { text: "Smash it against the floor", next: "ending_truth" },
+      { text: "Leave without it — some things stay forgotten", next: "ending_free" },
+    ]
+  },
+
+  clockmaker_sit: {
+    label: "West Wing",
+    title: "An Hour Passed",
+    text: `<p>You wake on the desk. The ceiling is wrong. The tiles form a pattern that shifts when you look away.</p><p>The lockers stretch in both directions. There are no clocks. No windows.</p><p>Your name is something you remember. Everything else is fog.</p>`,
+    choices: [
+      { text: "Start again", next: "start" },
+    ]
+  },
+
+  clockmaker_refuse: {
+    label: "West Wing",
+    title: "He Doesn't Stop You",
+    text: `<p>You back away. He watches, arms at his sides. He doesn't stop you — which is worse, somehow. "You'll loop," he calls after you, pleasantly. "You always do."</p><p>The hallway behind you is longer than it was. But far ahead — a door you didn't notice before. Light at its edges. Not school-light. Something different.</p>`,
+    choices: [
+      { text: "Run for the door", next: "ending_escape" },
+      { text: "Go back left, toward the library", next: "library" },
+    ]
+  },
+
+  clockmaker_take: {
+    label: "West Wing",
+    title: "Taking It Back",
+    text: `<p>The moment your hand closes around the jar, the fog inside rushes inward. Into you. It's cold and then it isn't.</p><p>You remember: you came here looking for someone. A student who disappeared from this school twenty years ago. You are a journalist. You drove here at night and the door was unlocked and then the hallway was wrong and you were on a desk.</p><p>The clockmaker is gone. The clocks are all ticking now, every one of them showing a different time, but the nearest one says <strong>3:47 AM</strong>.</p>`,
+    choices: [
+      { text: "Find a way out", next: "ending_escape" },
+    ]
+  },
+
+  ending_truth: {
+    label: "Ending I",
+    title: "What Was Always There",
+    isEnding: true,
+    text: `<p>The door opens. Beyond it: a room of mirrors, floor-to-ceiling, but none of them reflecting the school. They reflect somewhere else — a morning, a kitchen, an ordinary life. Each mirror a different version of what you were before this.</p><p>In the center, the person you were looking for. Sitting on the floor, awake, confused in the same way you were confused.</p><p>"How long have we been here?" they ask.</p><p>"I don't know," you say. "But there's a way out. I found it."</p><p>The mirrors don't stop you. Whatever wanted you trapped was always the forgetting — and you remember everything now.</p><p>You walk out together into the cold morning air. The school is behind you. It looks smaller from outside. It always does.</p>`,
+    choices: []
+  },
+
+  ending_escape: {
+    label: "Ending II",
+    title: "Out, But Not Done",
+    isEnding: true,
+    text: `<p>The door opens onto a parking lot. Your car is there. The sky is the specific dark-blue that comes just before dawn.</p><p>You get in. You drive. In the rearview mirror the school looks ordinary — red brick, a flagpole, a sign you can't quite read.</p><p>You never find what you came for. But you leave, which is more than the others did, which is more than you managed the last two times.</p><p>Somewhere, the clockmaker is resetting the desk. The librarian is closing her closed book. The school settles and waits.</p><p>You don't look in the rearview again. Some rooms are best left unremembered.</p>`,
+    choices: []
+  },
+
+  ending_loop: {
+    label: "Ending III",
+    title: "Same as Always",
+    isEnding: true,
+    text: `<p>The black key turns in the lock. The door opens. The room inside is familiar: wooden desk, strange ceiling tiles, lockers stretching into darkness.</p><p>You are so tired.</p><p>You lie down on the desk, because there is nowhere else. The tiles begin to shift. Your name is something you remember.</p><p>Everything else is fog.</p>`,
+    choices: []
+  },
+
+  ending_free: {
+    label: "Ending IV",
+    title: "The Lightest Option",
+    isEnding: true,
+    text: `<p>You leave the jar. You leave the workshop. The clockmaker calls after you but his voice gets smaller and then there is only the hallway and then a door you were always going to find.</p><p>Outside is cold and very quiet. You stand in the parking lot for a while, breathing.</p><p>You can't remember why you came. You can't remember the name of the person you were looking for. You can't remember the feeling of the fog.</p><p>But you remember the morning, and the car, and the road home. And sometimes that's enough. Sometimes that's everything.</p>`,
+    choices: []
+  },
+
+  ending_waiting: {
+    label: "Ending V",
+    title: "Patient",
+    isEnding: true,
+    text: `<p>You knock. You wait.</p><p>A long time passes. Then the lock clicks from the inside, just as the note said. The door opens inward — away from you — and what's on the other side isn't a room.</p><p>It's morning. It's a street you know. It's the sound of birds doing their ordinary business.</p><p>You don't see who opened the door. You walk through anyway. Some gifts don't need explaining.</p>`,
+    choices: []
+  },
+};
+
+let path = [];
+
+function render(sceneKey) {
+  const scene = SCENES[sceneKey];
+  if (!scene) return;
+
+  if (sceneKey !== 'start') path.push(sceneKey);
+
+  document.getElementById('scene-label').textContent = scene.label;
+  document.getElementById('scene-title').textContent = scene.title;
+
+  const narrative = document.getElementById('narrative');
+  narrative.innerHTML = '<span class="fade-in">' + scene.text + '</span>';
+
+  const crumb = document.getElementById('breadcrumb');
+  crumb.textContent = path.length > 0
+    ? path.slice(0, 5).map(k => SCENES[k]?.label ?? '').filter(Boolean).join(' › ')
+    : '';
+
+  const area = document.getElementById('choices-area');
+  area.innerHTML = '';
+
+  if (scene.isEnding) {
+    const banner = document.createElement('div');
+    banner.className = 'ending-banner fade-in';
+    banner.textContent = '— ' + scene.label + ' —';
+    area.appendChild(banner);
+
+    const restart = document.createElement('button');
+    restart.className = 'restart-btn fade-in';
+    restart.textContent = 'Begin again';
+    restart.onclick = () => { path = []; render('start'); };
+    area.appendChild(restart);
+    return;
+  }
+
+  if (scene.choices && scene.choices.length) {
+    const label = document.createElement('div');
+    label.className = 'choices-label';
+    label.textContent = 'What do you do?';
+    area.appendChild(label);
+
+    scene.choices.forEach((choice, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn fade-in';
+      btn.style.animationDelay = (i * 0.07) + 's';
+      btn.textContent = choice.text;
+      btn.onclick = () => render(choice.next);
+      area.appendChild(btn);
+    });
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+render('start');
+</script>
+</body>
+</html>
